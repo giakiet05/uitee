@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package agent;
+
+option go_package = "github.com/giakiet05/uit-ai-assistant/backend/internal/grpc/pb";
+
+// Reasoning-based RAG source metadata
+message ReasoningSource {
+  string doc_id = 1;          // Document ID (e.g., "159-qd-dhcntt_05-03-2024...")
+  repeated string node_ids = 2;  // Node IDs used from this document (e.g., ["1", "1.1", "2.3"])
+}
+
+// Request gọi agent (stateful architecture)
+message ChatRequest {
+  string message = 1;      // Câu hỏi của user
+  string user_id = 2;      // User ID (để lookup credentials từ Redis)
+  string thread_id = 3;    // Thread ID cho LangGraph checkpointer (format: "user_id:conversation_id")
+}
+
+// Response từ agent
+message ChatResponse {
+  string content = 1;                      // Câu trả lời đã clean
+  repeated ReasoningSource sources = 2;    // Reasoning-based RAG sources (doc_id + node_ids)
+  int32 tokens_used = 3;                   // Tokens used (tạm thời 0)
+  int32 latency_ms = 4;                    // Latency (tạm thời 0)
+}
+
+// gRPC service
+service Agent {
+  // Non-streaming chat (stateful với LangGraph checkpointer)
+  // API server lưu history vào MongoDB để hiển thị UI
+  // Agent lưu state vào checkpointer để xử lý conversation
+  rpc Chat(ChatRequest) returns (ChatResponse);
+}
