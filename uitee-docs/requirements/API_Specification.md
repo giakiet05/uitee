@@ -26,7 +26,7 @@
 
 ## 1. Authentication
 
-### POST /auth/login/google
+### 1.1 POST /auth/login/google
 Đăng nhập bằng Google ID Token.
 
 **Response (200 OK):**
@@ -40,7 +40,7 @@
 }
 ```
 
-### POST /auth/refresh
+### 1.2 POST /auth/refresh
 Lấy Access Token mới từ Refresh Token.
 
 **Request:**
@@ -64,7 +64,7 @@ Lấy Access Token mới từ Refresh Token.
 
 ## 2. Users & Secrets
 
-### GET /users/me
+### 2.1 GET /users/me
 Lấy Profile chi tiết (MSSV, lớp, khoa, ngành, GPA tổng, tổng tín chỉ).
 
 **Response (200 OK):**
@@ -84,7 +84,7 @@ Lấy Profile chi tiết (MSSV, lớp, khoa, ngành, GPA tổng, tổng tín ch�
 }
 ```
 
-### GET /users/me/summaries
+### 2.2 GET /users/me/summaries
 Lấy danh sách GPA và số tín chỉ tích lũy theo từng học kỳ.
 
 **Response (200 OK):**
@@ -103,8 +103,8 @@ Lấy danh sách GPA và số tín chỉ tích lũy theo từng học kỳ.
 }
 ```
 
-### GET /users/me/secrets
-Lấy thông tin Secrets đã nạp (Dạng masked để bảo mật).
+### 2.3 GET /users/me/secrets
+Lấy thông tin Secrets đã nạp (Dạng masked).
 
 **Response (200 OK):**
 ```json
@@ -117,7 +117,7 @@ Lấy thông tin Secrets đã nạp (Dạng masked để bảo mật).
 }
 ```
 
-### PATCH /users/me/secrets
+### 2.4 PATCH /users/me/secrets
 Cập nhật mật khẩu cổng sinh viên (UIT) hoặc API Key của LLM.
 
 **Request:**
@@ -136,7 +136,7 @@ Cập nhật mật khẩu cổng sinh viên (UIT) hoặc API Key của LLM.
 }
 ```
 
-### GET /users/me/secrets/status
+### 2.5 GET /users/me/status
 Kiểm tra tình trạng nạp Key/Pass.
 
 **Response (200 OK):**
@@ -154,7 +154,7 @@ Kiểm tra tình trạng nạp Key/Pass.
 
 ## 3. Academic Data (Học tập)
 
-### POST /academic/sync
+### 3.1 POST /academic/sync
 Kích hoạt tiến trình cào dữ liệu từ DAA/LMS/Moodle.
 
 **Response (202 Accepted):**
@@ -165,7 +165,7 @@ Kích hoạt tiến trình cào dữ liệu từ DAA/LMS/Moodle.
 }
 ```
 
-### GET /academic/grades
+### 3.2 GET /academic/grades
 Lấy bảng điểm chi tiết kèm thông tin môn học và học kỳ.
 
 **Response (200 OK):**
@@ -183,7 +183,7 @@ Lấy bảng điểm chi tiết kèm thông tin môn học và học kỳ.
 }
 ```
 
-### GET /academic/schedule/master
+### 3.3 GET /academic/schedule/master
 Lấy lịch học gốc của cả học kỳ (từ CourseClass).
 
 **Response (200 OK):**
@@ -202,7 +202,7 @@ Lấy lịch học gốc của cả học kỳ (từ CourseClass).
 }
 ```
 
-### GET /academic/schedule/weekly
+### 3.4 GET /academic/schedule/weekly
 Lấy lịch học thực tế của tuần hiện tại (Đã gộp lịch bù/nghỉ).
 
 **Response (200 OK):**
@@ -221,7 +221,7 @@ Lấy lịch học thực tế của tuần hiện tại (Đã gộp lịch bù/
 }
 ```
 
-### GET /academic/tuition
+### 3.5 GET /academic/tuition
 Lấy thông tin học phí theo từng học kỳ.
 
 **Response (200 OK):**
@@ -239,8 +239,8 @@ Lấy thông tin học phí theo từng học kỳ.
 }
 ```
 
-### GET /academic/exams
-Lấy lịch thi chi tiết (Phòng thi riêng, số báo danh).
+### 3.6 GET /academic/exams
+Lấy lịch thi chi tiết.
 
 **Response (200 OK):**
 ```json
@@ -258,7 +258,7 @@ Lấy lịch thi chi tiết (Phòng thi riêng, số báo danh).
 }
 ```
 
-### GET /academic/deadlines
+### 3.7 GET /academic/deadlines
 Danh sách bài tập Moodle.
 
 **Response (200 OK):**
@@ -280,15 +280,34 @@ Danh sách bài tập Moodle.
 
 ## 4. AI Agent & Chat (Tiêu)
 
-### POST /chat/invoke
-Gửi câu hỏi cho Tiêu (SSE Stream).
+### 4.1 POST /chat/invoke
+Gửi câu hỏi cho Tiêu (SSE Stream). Toàn bộ trích dẫn (citations) sẽ được nhét thẳng vào metadata của phản hồi cuối cùng.
 
 **Response (Stream Content):**
 ```text
 data: {"message": "Successfully!", "data": {"chunk": "Mày có "}}
+data: {"message": "Successfully!", "data": {"chunk": "lịch thi môn "}}
+data: {
+  "message": "Successfully!", 
+  "data": {
+    "final_metadata": {
+      "citations": [
+        {
+          "doc_id": "uuid",
+          "doc_title": "Quy chế 2024",
+          "node_id": "0004",
+          "node_title": "Điều 5: Kỷ luật",
+          "content": "Sinh viên vắng quá 20%...",
+          "pdf_url": "https://daa.uit.edu.vn/...",
+          "line_num": 22
+        }
+      ]
+    }
+  }
+}
 ```
 
-### GET /chat/sessions
+### 4.2 GET /chat/sessions
 Lấy danh sách các phiên hội thoại cũ.
 
 **Response (200 OK):**
@@ -301,8 +320,8 @@ Lấy danh sách các phiên hội thoại cũ.
 }
 ```
 
-### GET /chat/sessions/{id}/messages
-Lấy toàn bộ tin nhắn trong một phiên để render lại khung chat.
+### 4.3 GET /chat/sessions/{id}/messages
+Lấy toàn bộ tin nhắn trong một phiên. Mỗi tin nhắn assistant sẽ chứa đầy đủ citation metadata.
 
 **Response (200 OK):**
 ```json
@@ -310,17 +329,21 @@ Lấy toàn bộ tin nhắn trong một phiên để render lại khung chat.
   "message": "Successfully!",
   "data": [
     { "role": "user", "content": "Chào mày" },
-    { "role": "assistant", "content": "Chào sinh viên UIT!", "metadata": { "citations": [] } }
+    { 
+      "role": "assistant", 
+      "content": "Chào sinh viên UIT!", 
+      "metadata": { "citations": [...] } 
+    }
   ]
 }
 ```
 
-### POST /chat/sessions/{id}/resume
+### 4.4 POST /chat/sessions/{id}/resume
 Xác nhận hành động Human-in-the-loop.
 
 **Request:**
 ```json
-{ "approve": true, "feedback": "" }
+{ "action_id": "string", "approve": true, "user_input": "string" }
 ```
 
 **Response (200 OK):**
@@ -332,7 +355,7 @@ Xác nhận hành động Human-in-the-loop.
 
 ## 5. Announcements & Notifications
 
-### GET /news
+### 5.1 GET /news
 Tin tức/Thông báo công cộng cào từ web trường.
 
 **Response (200 OK):**
@@ -345,7 +368,7 @@ Tin tức/Thông báo công cộng cào từ web trường.
 }
 ```
 
-### GET /notifications
+### 5.2 GET /notifications
 Thông báo cá nhân (nhắc nợ học phí, lịch thi, deadline).
 
 **Response (200 OK):**
@@ -358,7 +381,7 @@ Thông báo cá nhân (nhắc nợ học phí, lịch thi, deadline).
 }
 ```
 
-### PATCH /notifications/{id}/read
+### 5.3 PATCH /notifications/{id}/read
 Đánh dấu đã đọc thông báo.
 
 **Response (200 OK):**
@@ -366,7 +389,7 @@ Thông báo cá nhân (nhắc nợ học phí, lịch thi, deadline).
 { "message": "Notification marked as read", "data": null }
 ```
 
-### GET /audit-logs
+### 5.4 GET /audit-logs
 Nhật ký hoạt động của hệ thống.
 
 **Response (200 OK):**
