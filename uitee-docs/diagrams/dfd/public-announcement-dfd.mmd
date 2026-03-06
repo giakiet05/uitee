@@ -1,0 +1,47 @@
+flowchart TD
+    %% ==================================================
+    %% DFD Level 1: Public Announcement Synchronization
+    %% Hệ thống: UIT Hub
+    %% Giải thích: Quy trình cào tin tức, thông báo công cộng từ web trường định kỳ
+    %% ==================================================
+
+    %% External Entities
+    UIT[UIT Public Websites\nWeb trường/Khoa/Phòng]
+    System[System Scheduler\nCron Job / Worker]
+
+    %% Processes
+    P1((3.1 Trigger Scraper))
+    P2((3.2 Scrape News))
+    P3((3.3 Extract Metadata))
+    P4((3.4 Store Announcements))
+
+    %% Data Stores
+    DB[(PostgreSQL: Main DB)]
+
+    %% Data Flows
+    %% 1. Hệ thống tự kích hoạt theo lịch (ví dụ mỗi 1 giờ)
+    System -- "1. Interval Trigger" --> P1
+    
+    %% 2. Khởi chạy con bot cào tin
+    P1 -- "2. Start Scraper" --> P2
+    
+    %% 3 & 4. Truy cập các trang web tin tức của UIT để lấy HTML
+    P2 -- "3. Fetch Web Pages" --> UIT
+    UIT -- "4. HTML News Pages" --> P2
+    
+    %% 5. Gửi HTML thô về trạm bóc tách
+    P2 -- "5. Raw HTML" --> P3
+    
+    %% 6. Bóc tách tiêu đề, ngày đăng, nội dung, link gốc
+    P3 -- "6. Announcement Objects" --> P4
+    
+    %% 7. Lưu tin tức mới vào Database
+    P4 -- "7. Save News & Items" --> DB
+
+    %% ==================================================
+    %% GIẢI THÍCH CHI TIẾT CÁC BƯỚC:
+    %% 3.1 Trigger: Điều phối vòng đời của con bot cào tin tức.
+    %% 3.2 Scrape: Quét các trang web công cộng không cần đăng nhập.
+    %% 3.3 Extract: Sử dụng AI hoặc Regex/Soup để chuẩn hóa tin tức.
+    %% 3.4 Store: Lưu trữ tập trung để Tiêu có thể tư vấn sau này.
+    %% ==================================================

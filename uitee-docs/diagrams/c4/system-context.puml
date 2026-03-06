@@ -1,0 +1,22 @@
+@startuml system-context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title System Context Diagram for UIT Hub
+
+Person(student, "UIT Student", "A student at the University of Information Technology.")
+System(uithub, "UIT Hub", "Centralized academic information hub and AI assistant (Tiêu). Helps students manage grades, schedule, and regulations.")
+
+System_Ext(google_auth, "Google OAuth", "Handles user authentication and single sign-on.")
+System_Ext(ai_provider, "AI API Providers", "External LLM providers (OpenAI, Gemini, Claude) for reasoning and natural language processing.")
+System_Ext(uit_academic, "UIT Academic Systems", "University portals (DAA, Moodle, LMS) providing student academic records and official schedules.")
+System_Ext(remote_mcp, "Remote MCP Servers", "External MCP servers providing various contextual tools and data (e.g., Google Services, GitHub, Notion).")
+
+Rel(student, uithub, "Uses Dashboard & AI Chatbot", "HTTPS/Web")
+Rel(uithub, google_auth, "Authenticates via", "OAuth 2.0")
+Rel(uithub, ai_provider, "Sends context & receives reasoning", "REST API (HTTPS)")
+Rel(uithub, uit_academic, "Fetches academic data & notifications", "Scraping / Mobile API (HTTPS)")
+Rel(uithub, remote_mcp, "Integrates with", "MCP Protocol (stdio/SSE/HTTP)")
+
+@enduml

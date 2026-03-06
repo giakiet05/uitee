@@ -1,0 +1,66 @@
+flowchart TD
+    %% ==================================================
+    %% DFD Level 1: AI Reasoning & Knowledge Retrieval
+    %% Hệ thống: UIT Hub (Agent: Tiêu)
+    %% Giải thích: Quy trình xử lý câu hỏi dựa trên ngữ cảnh giàu có (Rich Context)
+    %% ==================================================
+
+    %% External Entities
+    Student[Student]
+    AI_Provider[AI API Provider\nOpenAI/Gemini/Claude]
+    Remote_MCP[Remote MCP Servers\nGitHub/Calendar/Gmail]
+
+    %% Processes
+    P1((4.1 Context Injection))
+    P2((4.2 Reasoning Loop\nLangGraph Agent))
+    P3((4.3 Tool & Knowledge Execution))
+    P4((4.4 Response Synthesis))
+
+    %% Data Stores
+    DB[(PostgreSQL: Main DB\nProfile/Nodes/Chat History)]
+
+    %% Data Flows
+    %% 1. Sinh viên đặt câu hỏi
+    Student -- "1. Query" --> P1
+    
+    %% 2 & 3. Hệ thống nạp sẵn Profile và Mục lục tri thức (ToC)
+    P1 -- "2. Fetch Profile & Index" --> DB
+    DB -- "3. Rich Context Data" --> P1
+    
+    %% 4. Chuyển câu hỏi đã kèm ngữ cảnh vào bộ não của Tiêu
+    P1 -- "4. Question + Base Context" --> P2
+    
+    %% 5 & 6. Tiêu "nói chuyện" với LLM để suy luận (Think -> Act)
+    P2 <==> AI_Provider
+    
+    %% 7 & 8. Lấy và Lưu lịch sử hội thoại (Checkpoints) trực tiếp từ Postgres
+    P2 -- "5. Read/Write History" --> DB
+    DB -- "6. Chat Checkpoints" --> P2
+    
+    %% 9. Khi Tiêu quyết định gọi Tool (RAG, Sync,...)
+    P2 -- "7. Tool Call / Resource Req" --> P3
+    
+    %% 10 & 11. Truy xuất dữ liệu học vụ hoặc nội dung quy chế chi tiết
+    P3 -- "8. SQL Query / FTS" --> DB
+    DB -- "9. Raw Content / Academic Facts" --> P3
+    
+    %% 12. Tương tác với các MCP bên ngoài (nếu có)
+    P3 -- "10. Remote Tool Req" --> Remote_MCP
+    Remote_MCP -- "11. External Context" --> P3
+    
+    %% 13. Trả kết quả thực thi về cho bộ não suy luận tiếp
+    P3 -- "12. Tool Results" --> P2
+    
+    %% 14. Sau khi chốt được câu trả lời, gửi qua trạm tổng hợp
+    P2 -- "13. Reasoning Trace" --> P4
+    
+    %% 15. Trả về câu trả lời kèm link trích dẫn URI cho User
+    P4 -- "14. Final Answer + Resource URIs" --> Student
+
+    %% ==================================================
+    %% GIẢI THÍCH CHI TIẾT CÁC BƯỚC:
+    %% 4.1 Injection: Đảm bảo AI luôn biết "Mày là ai" và "Trường có quy định gì".
+    %% 4.2 Reasoning: Vòng lặp suy luận của Tiêu, lưu trạng thái hội thoại vào Postgres (LangGraph Saver).
+    %% 4.3 Execution: Cánh tay thực thi của Tiêu, tương tác với DB và các API ngoài qua MCP.
+    %% 4.4 Synthesis: Gói dữ liệu thô thành câu trả lời có cấu trúc và có bằng chứng (Citation).
+    %% ==================================================

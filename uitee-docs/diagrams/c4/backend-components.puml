@@ -1,0 +1,54 @@
+@startuml backend-components
+!include <C4/C4_Component>
+
+LAYOUT_WITH_LEGEND()
+
+title Component Diagram for Backend (UIT Hub Monolith)
+
+Person(student, "UIT Student", "A student who uses the system.")
+
+System_Boundary(uithub_boundary, "UIT Hub") {
+    Container(frontend_app, "Cross-platform App", "Flutter", "Unified application for Mobile and Web.")
+    
+    Container_Boundary(backend_boundary, "Backend") {
+        Component(api_controllers, "API Controllers", "FastAPI", "Handles REST/WebSocket requests (Auth, Dashboard, Chat).")
+        Component(auth_service, "Auth Service", "Python", "Manages Google OAuth and JWT.")
+        Component(agent_orchestrator, "Agent Orchestrator", "LangGraph", "The brain (Tiêu). Manages AI cycles and state.")
+        Component(mcp_host, "MCP Host Client", "MCP SDK", "Connects to internal and external MCP servers.")
+        Component(local_mcp_server, "Local MCP Server", "MCP SDK (Subprocess)", "Provides UIT-specific tools (Scraper, RAG, DB).")
+        Component(academic_services, "Academic Services", "Python", "Core academic business logic.")
+        Component(data_access, "Data Access Layer", "SQLAlchemy/SQLModel", "PostgreSQL and Redis interactions.")
+    }
+    
+    ContainerDb(database, "Primary Database", "PostgreSQL", "Stores student and academic data.")
+    ContainerDb(cache, "Cache Store", "Redis", "Caches session states and temporary data.")
+}
+
+System_Ext(google_auth, "Google OAuth", "Authentication.")
+System_Ext(ai_provider, "AI Providers", "LLM reasoning services.")
+System_Ext(remote_mcp, "Remote MCP Servers", "External contextual data.")
+System_Ext(uit_academic, "UIT Academic Systems", "University portals (DAA, Moodle).")
+
+' Interactions
+Rel(student, frontend_app, "Uses Dashboard & Chat", "HTTPS")
+Rel(frontend_app, api_controllers, "Calls API", "JSON/HTTPS")
+
+Rel(api_controllers, auth_service, "Delegates auth to")
+Rel(api_controllers, academic_services, "Fetches display data via")
+Rel(api_controllers, agent_orchestrator, "Sends chat messages to")
+
+Rel(auth_service, google_auth, "Verifies tokens with")
+Rel(agent_orchestrator, ai_provider, "Sends context & receives reasoning from")
+Rel(agent_orchestrator, mcp_host, "Requests tools/resources via")
+
+Rel(mcp_host, local_mcp_server, "Talks to", "stdio (JSON-RPC)")
+Rel(mcp_host, remote_mcp, "Talks to", "SSE/HTTPS (JSON-RPC)")
+
+Rel(local_mcp_server, academic_services, "Calls business logic in")
+Rel(local_mcp_server, uit_academic, "Triggers scrapers/APIs in")
+
+Rel(academic_services, data_access, "Uses")
+Rel(data_access, database, "Reads/Writes")
+Rel(data_access, cache, "Reads/Writes")
+
+@enduml

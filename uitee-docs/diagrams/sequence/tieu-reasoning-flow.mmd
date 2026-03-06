@@ -1,0 +1,44 @@
+sequenceDiagram
+    autonumber
+    participant U as Student (Flutter App)
+    participant B as FastAPI Backend
+    participant DB as PostgreSQL (Checkpoints)
+    participant T as Tiêu (LangGraph Agent)
+    participant LLM as AI Provider
+    participant LMCP as Local MCP (Data/RAG)
+    participant RMCP as Remote MCP (Calendar)
+
+    Note over U, RMCP: LƯỢT 1: TRA CỨU & XIN PHÉP (TURN 1)
+    U->>B: Query: "Tuần sau tao thi môn nào? Vắng thi có sao không? Nhắc tao trên Calendar."
+    B->>T: Khởi chạy Graph (Thread ID: 123)
+    
+    loop Reasoning Loop
+        T->>LLM: "Cần làm gì?"
+        LLM-->>T: "1. get_my_exams (Local), 2. search_regulations (Local RAG)"
+        T->>LMCP: Thực thi các Tool tra cứu (Exams, RAG)
+        LMCP-->>T: Kết quả dữ liệu thô
+    end
+
+    T->>LLM: "Tổng hợp câu trả lời và chuẩn bị viết Calendar."
+    LLM-->>T: "Trả lời cho User và yêu cầu xác nhận tạo Event."
+    
+    rect rgb(255, 230, 230)
+        Note right of T: Interrupt: Chờ Human-in-the-loop
+        T->>DB: Lưu trạng thái (Checkpoint) đang chờ duyệt
+        T-->>B: Trả về: Answer + Request Approval (UI Button)
+        B-->>U: Hiển thị câu trả lời & Nút "Đồng ý tạo nhắc nhở?"
+    end
+
+    Note over U, RMCP: LƯỢT 2: XÁC NHẬN & THỰC THI (TURN 2)
+    U->>B: Click "Đồng ý" (Approve)
+    B->>T: Resume Graph (Thread ID: 123) với tín hiệu Approve
+    
+    rect rgb(230, 255, 230)
+        Note right of T: Thực thi Tool ghi (Writing Action)
+        T->>RMCP: Gọi google_calendar_create_event
+        RMCP-->>T: Xác nhận: Đã tạo sự kiện
+    end
+
+    T->>DB: Lưu trạng thái hoàn tất
+    T-->>B: Kết quả cuối cùng
+    B-->>U: Thông báo: "Đã tạo nhắc nhở thành công cho mày!"

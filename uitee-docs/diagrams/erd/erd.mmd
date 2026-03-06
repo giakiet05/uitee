@@ -1,0 +1,213 @@
+erDiagram
+    User ||--|| UserSecret : "has secrets"
+    User ||--o{ Enrollment : "enrolls in"
+    User ||--o{ Grade : "receives"
+    User ||--o{ UserSemesterSummary : "has stats for"
+    User ||--o{ TuitionFee : "pays"
+    User ||--o{ Notification : "receives"
+    User ||--o{ ChatSession : "creates"
+    User ||--o{ AuditLog : "records"
+
+    Semester ||--o{ UserSemesterSummary : "summarizes"
+    Semester ||--o{ CourseClass : "contains"
+    Semester ||--o{ Grade : "contains"
+    Semester ||--o{ TuitionFee : "bills"
+
+    Subject ||--o{ CourseClass : "has classes"
+    Subject ||--o{ Grade : "has scores"
+
+    CourseClass ||--o{ Enrollment : "has students"
+    CourseClass ||--o{ ScheduleEvent : "has fluctuations"
+    
+    Enrollment ||--o{ MoodleDeadline : "has assignments"
+    Enrollment ||--o{ Exam : "has exam sessions"
+
+    Document ||--o{ Node : "contains"
+    Node ||--o{ Node : "parent-child"
+    
+    ChatSession ||--o{ ChatMessage : "contains"
+
+    User {
+        uuid id PK
+        string google_id "Unique ID from Google OAuth"
+        string email "Email address from Google"
+        string full_name "Full name from Google or UI"
+        string avatar_url "Avatar URL from Google"
+        string student_id "UIT Student ID (MSSV)"
+        date dob "Date of birth"
+        string gender "Gender"
+        string class_name "Class name (e.g., KHMT2021)"
+        string faculty "Faculty name"
+        string major "Major name"
+        string degree "Degree level"
+        string training_system "Training system"
+        decimal gpa "Overall cumulative GPA on scale 10"
+        int total_credits "Total credits accumulated"
+        int usage_limit "Free tier message usage limit"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    UserSecret {
+        uuid user_id PK, FK "Link to User id"
+        string uit_password "UIT portal password"
+        string llm_key "User-provided LLM API key (BYOK)"
+    }
+
+    Semester {
+        uuid id PK
+        int term "Semester term (1, 2, 3 for Summer)"
+        int year "Academic year start (e.g., 2024 for 2024-2025)"
+    }
+
+    UserSemesterSummary {
+        uuid id PK
+        uuid user_id FK
+        uuid semester_id FK
+        decimal gpa "GPA of the semester on scale 10"
+        int credits_registered "Total credits registered in the semester"
+        int credits_accumulated "Total credits accumulated in the semester"
+    }
+
+    Subject {
+        uuid id PK
+        string code "Subject code (e.g., IT001)"
+        string name "Subject name"
+        int credits "Number of credits"
+    }
+
+    CourseClass {
+        uuid id PK
+        uuid subject_id FK
+        uuid semester_id FK
+        string class_code "Class section code (e.g., SE113.O11)"
+        string room "Original assigned classroom"
+        int day_of_week "Day of the week (2-7, 8 for Sunday)"
+        string period "Class periods (e.g., 1-5)"
+        date start_date "Start date of the class schedule"
+        date end_date "End date of the class schedule"
+    }
+
+    Enrollment {
+        uuid id PK
+        uuid user_id FK
+        uuid class_id FK
+        timestamp created_at
+    }
+
+    Grade {
+        uuid id PK
+        uuid user_id FK
+        uuid semester_id FK
+        uuid subject_id FK
+        decimal score1 "Attendance or process score"
+        decimal score2 "Midterm exam score"
+        decimal score3 "Practice exam score"
+        decimal score4 "Final exam score"
+        decimal coeff1 "Weight of score 1"
+        decimal coeff2 "Weight of score 2"
+        decimal coeff3 "Weight of score 3"
+        decimal coeff4 "Weight of score 4"
+        decimal average_score "Calculated final average score"
+        boolean is_exempt "Exempted status"
+    }
+
+    MoodleDeadline {
+        uuid id PK
+        uuid enrollment_id FK "Link to Enrollment"
+        string title "Assignment title from Moodle"
+        timestamp due_date "Deadline"
+        boolean is_submitted "Personal submission status"
+        string url "Moodle link"
+    }
+
+    Exam {
+        uuid id PK
+        uuid enrollment_id FK "Link to Enrollment"
+        string type "Exam type: MIDTERM, FINAL"
+        date exam_date "Date of the examination"
+        string exam_period "Exam shift or period"
+        string exam_time "Specific start time"
+        string room "Specific exam room for this student"
+        string exam_form "Exam format (e.g., Written, Computer-based)"
+    }
+
+    ScheduleEvent {
+        uuid id PK
+        uuid class_id FK "Link to CourseClass"
+        date actual_date "Specific date of the event"
+        string actual_room "Actual room for this specific date"
+        string actual_period "Actual periods for this specific date"
+        string event_type "Type: NORMAL, CANCELLED, MAKE_UP, ROOM_CHANGED"
+        text note "Detailed reason or information from the university"
+    }
+
+    TuitionFee {
+        uuid id PK
+        uuid user_id FK
+        uuid semester_id FK
+        decimal amount_due "Amount to be paid for the semester"
+        decimal amount_paid "Amount already paid"
+        decimal total_amount "Total amount to be paid including debt"
+    }
+
+    Announcement {
+        uuid id PK
+        string title "Announcement title"
+        text content "Full announcement content"
+        string url "Direct source URL"
+        string category "Category: School, Faculty, Scholarship, etc."
+        timestamp published_at "Publication timestamp"
+        string source "System source: Web, LMS"
+    }
+
+    Notification {
+        uuid id PK
+        uuid user_id FK
+        string title "Notification title"
+        text content "Brief notification content"
+        string type "Type: FEE, CANCELLED, MAKE_UP, EXAM, DEADLINE"
+        boolean is_read "Read status"
+        timestamp created_at
+    }
+
+    Document {
+        uuid id PK
+        string title "Full document title"
+        string category "Type: regulation, curriculum"
+        int year "Effective year of the document"
+        text summary "Brief summary of document content"
+    }
+
+    Node {
+        uuid id PK
+        uuid document_id FK
+        string node_id "Hierarchical ID (e.g., 1.2, 5.1)"
+        uuid parent_node_id FK "Self-reference for hierarchical structure"
+        string title "Node title (e.g., Chapter I, Article 5)"
+        text content "Full text content of the node"
+    }
+
+    ChatSession {
+        uuid id PK
+        uuid user_id FK
+        string title "Session display title"
+        timestamp updated_at
+    }
+
+    ChatMessage {
+        uuid id PK
+        uuid session_id FK
+        string role "Message sender: user or assistant"
+        text content "Message body"
+        jsonb metadata "Source attribution and reasoning metadata"
+        timestamp created_at
+    }
+
+    AuditLog {
+        uuid id PK
+        uuid user_id FK
+        string action "Specific action performed (e.g., AUTO_SURVEY)"
+        string status "Status of the action: SUCCESS, FAILED"
+        timestamp timestamp
+    }

@@ -1,0 +1,58 @@
+flowchart TD
+    %% ==================================================
+    %% DFD Level 1: Personal Data Synchronization
+    %% Hệ thống: UIT Hub
+    %% Giải thích: Quy trình cào điểm, TKB, Deadline theo yêu cầu User
+    %% ==================================================
+
+    %% External Entities
+    Student[Student]
+    UIT[UIT Private Systems\nDAA/LMS/Mobile API]
+
+    %% Processes
+    P1((2.1 Trigger Sync))
+    P2((2.2 Fetch Raw Data))
+    P3((2.3 Parse & Standardize))
+    P4((2.4 Persist Data))
+
+    %% Data Stores
+    DB[(PostgreSQL: Main DB)]
+    Cache[(Redis: UI Cache)]
+
+    %% Data Flows
+    %% 1. Kích hoạt khi User bấm nút hoặc mở App
+    Student -- "1. Click Sync / Open App" --> P1
+    
+    %% 2 & 3. Lấy mật khẩu UIT đã mã hóa từ DB để chuẩn bị login
+    P1 -- "2. Read Encrypted Creds" --> DB
+    DB -- "3. Encrypted Pass" --> P1
+    
+    %% 4. Gửi yêu cầu cào dữ liệu kèm thông tin đăng nhập
+    P1 -- "4. Request Data with Creds" --> P2
+    
+    %% 5 & 6. Tương tác với hệ thống trường để lấy HTML/JSON thô
+    P2 -- "5. Login & Fetch" --> UIT
+    UIT -- "6. Raw HTML/JSON" --> P2
+    
+    %% 7. Chuyển dữ liệu thô sang trạm xử lý (Parser)
+    P2 -- "7. Data Stream" --> P3
+    
+    %% 8. Dữ liệu sau khi đã làm sạch và chuẩn hóa (Pydantic)
+    P3 -- "8. Structured Objects" --> P4
+    
+    %% 9. Lưu vĩnh viễn vào Postgres (Upsert logic)
+    P4 -- "9. Upsert Academic Data" --> DB
+    
+    %% 10. Cập nhật Redis để Frontend lấy dữ liệu nhanh mà không cần query DB
+    P4 -- "10. Update UI Cache" --> Cache
+    
+    %% 11. Thông báo kết quả đồng bộ thành công/thất bại cho User
+    P4 -- "11. Sync Status" --> Student
+
+    %% ==================================================
+    %% GIẢI THÍCH CHI TIẾT CÁC BƯỚC:
+    %% 2.1 Trigger: Nhận lệnh và chuẩn bị "chìa khóa" (Credentials).
+    %% 2.2 Fetch: Đóng vai trò Client tương tác trực tiếp với DAA/LMS.
+    %% 2.3 Parse: Bóc tách dữ liệu từ HTML/JSON về định dạng chuẩn của App.
+    %% 2.4 Persist: Lưu trữ đa tầng (Postgres cho Storage, Redis cho Speed).
+    %% ==================================================

@@ -1,0 +1,40 @@
+@startuml container
+!include <C4/C4_Container>
+
+LAYOUT_WITH_LEGEND()
+
+title Container Diagram for UIT Hub (Flutter Unified)
+
+Person(student, "UIT Student", "A student who uses the system to manage academic life.")
+
+System_Boundary(uithub_boundary, "UIT Hub") {
+    Container(frontend_app, "Cross-platform App", "Flutter", "Unified application for Mobile (iOS/Android) and Web. Provides dashboard, notifications, and AI chat.")
+    
+    Container(backend, "Backend", "Python, FastAPI", "The core monolith. Handles REST APIs, orchestrates the AI Agent (LangGraph), and provides local MCP tools.")
+    
+    ContainerDb(database, "Primary Database", "PostgreSQL", "Stores student data, academic records, structured knowledge, and conversation history (LangGraph Checkpoints).")
+    
+    ContainerDb(cache, "Cache Store", "Redis", "Caches temporary scraped data and session rate-limiting.")
+    
+    Container(toc_builder, "TOC Builder", "Python (Offline)", "Standalone module that processes raw regulations into structured Table of Contents data.")
+}
+
+System_Ext(google_auth, "Google OAuth", "Authentication.")
+System_Ext(ai_provider, "AI Providers", "LLM reasoning services.")
+System_Ext(uit_academic, "UIT Academic Systems", "Source of student data.")
+System_Ext(remote_mcp, "Remote MCP Servers", "External contextual data sources.")
+
+Rel(student, frontend_app, "Uses Mobile/Web UI", "HTTPS")
+
+Rel(frontend_app, backend, "Interacts with", "JSON/HTTPS")
+
+Rel(backend, database, "Reads/Writes Data & Chat History", "SQL/PostgreSQL Protocol")
+Rel(backend, cache, "Caches and retrieves", "Redis Protocol")
+Rel(backend, google_auth, "Authenticates with", "OAuth 2.0")
+Rel(backend, ai_provider, "Sends context & receives reasoning", "REST API")
+Rel(backend, uit_academic, "Syncs data from", "HTTPS/Scraping")
+Rel(backend, remote_mcp, "Connects to", "MCP Protocol")
+
+Rel(toc_builder, database, "Ingests structured knowledge into", "SQL/JSON")
+
+@enduml

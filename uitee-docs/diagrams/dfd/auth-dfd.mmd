@@ -1,0 +1,58 @@
+flowchart TD
+    %% ==================================================
+    %% DFD Level 1: Authentication Process
+    %% Hệ thống: UIT Hub
+    %% Giải thích: Quy trình đăng nhập bằng Google OAuth 2.0
+    %% ==================================================
+
+    %% External Entities
+    Student[Student]
+    Google[Google OAuth Service]
+
+    %% Processes
+    P1((1.1 Initiate Login))
+    P2((1.2 Validate Identity))
+    P3((1.3 Manage User Record))
+    P4((1.4 Issue Access Token))
+
+    %% Data Stores
+    DB[(PostgreSQL: User Database)]
+    Cache[(Redis: Session Cache)]
+
+    %% Data Flows
+    %% 1. Sinh viên nhấn nút đăng nhập trên Mobile/Web
+    Student -- "1. Click Google Login" --> P1
+    
+    %% 2. Hệ thống tạo link dẫn sang trang đăng nhập của Google
+    P1 -- "2. Redirect Auth URL" --> Student
+    
+    %% 3. Google trả về mã xác thực sau khi User đăng nhập thành công
+    Student -- "3. Auth Code / Token" --> P2
+    
+    %% 4 & 5. Backend gửi mã này sang Google để lấy thông tin Profile thực sự
+    P2 -- "4. Token Verification" --> Google
+    Google -- "5. User Profile (email, name, avatar)" --> P2
+    
+    %% 6. Backend bóc tách email, tên để xử lý logic người dùng
+    P2 -- "6. Identity Data" --> P3
+    
+    %% 7 & 8. Kiểm tra trong DB: Nếu User mới thì Create, User cũ thì Update thông tin
+    P3 -- "7. CRUD User Profile" --> DB
+    DB -- "8. Saved User Object" --> P3
+    
+    %% 9. Sau khi có User ID chính thức, chuẩn bị tạo phiên làm việc
+    P3 -- "9. Authenticated User" --> P4
+    
+    %% 10. Lưu trạng thái đăng nhập vào Redis để truy xuất nhanh (session)
+    P4 -- "10. Store Session" --> Cache
+    
+    %% 11. Trả về JWT Token cho Mobile/Web để dùng cho các request sau
+    P4 -- "11. JWT Access Token" --> Student
+
+    %% ==================================================
+    %% GIẢI THÍCH CHI TIẾT CÁC BƯỚC:
+    %% 1.1 Khởi tạo: Tạo request yêu cầu quyền truy cập từ Google.
+    %% 1.2 Xác thực: Backend đóng vai trò Client xác minh danh tính với Google.
+    %% 1.3 Quản lý User: Đồng bộ dữ liệu Google với Database nội bộ của UIT Hub.
+    %% 1.4 Cấp phép: Sinh mã JWT (Json Web Token) để định danh User trong hệ thống.
+    %% ==================================================
